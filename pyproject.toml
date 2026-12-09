@@ -1,0 +1,36 @@
+[project]
+name = "cham-city-3d-py"
+version = "0.1.0"
+description = "Python port of the Cham City 3D OpenGL project (ModernGL, pygame, PyGLM, Pillow)"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "moderngl>=5.12",
+    "pygame-ce>=2.5",
+    "PyGLM>=2.7",
+    "Pillow>=10",
+    "numpy>=2",
+]
+
+[project.scripts]
+cham-city = "cham_city.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cham_city"]
+
+[tool.ruff]
+line-length = 110
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
