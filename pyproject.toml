@@ -17,6 +17,9 @@ cham-city = "cham_city.__main__:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]
+tools = [
+    "assimp-py>=1.2.0",
+]
 
 [build-system]
 requires = ["hatchling"]
