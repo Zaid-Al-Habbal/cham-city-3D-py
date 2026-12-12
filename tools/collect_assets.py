@@ -29,12 +29,16 @@ def referenced(cpp_root: Path) -> set[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--cpp-root", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("assets"))
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument(
-        "--include-audio", action="store_true", help="also copy audio/ (excluded by default: licensing is undecided)"
+        "--include-audio",
+        action="store_true",
+        help="also copy audio/ (excluded by default: licensing is undecided)",
     )
     args = parser.parse_args()
 
