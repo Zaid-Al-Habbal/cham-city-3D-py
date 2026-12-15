@@ -7,7 +7,7 @@ import numpy as np
 from pyglm import glm
 
 from cham_city.geometry import cubesphere
-from cham_city.gfx.lighting import Lighting
+from cham_city.gfx.light import Light
 from cham_city.gfx.mesh import Mesh
 from cham_city.gfx.shader import Shader
 from cham_city.gfx.texture import solid_texture
@@ -29,7 +29,7 @@ def _prepare(ctx, shader):
     shader.set("shininess", 32.0)
     shader.set("texture_diffuse1", 0)
     shader.set("texture_specular1", 1)
-    Lighting(num_points=2).apply(shader)
+    Light(shader, True, 2)
 
 
 def test_shaders_compile_and_missing_uniform_is_ignored(ctx):

@@ -1,21 +1,43 @@
-"""Window, GL context and main loop."""
+"""Window, GL context and main loop (port of ``main.cpp`` and the window part of ``Controller``)."""
 
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
+from pathlib import Path
 
 import moderngl
 import pygame
-from pyglm import glm
+from PIL import Image
 
 from . import config
-from .camera import Camera
-from .geometry import cubesphere, cylinder, torus
-from .gfx.lighting import Lighting
-from .gfx.mesh import Mesh
-from .gfx.shader import Shader
-from .gfx.texture import solid_texture
-from .input import Input
+from .controller import Controller
+from .render.renderer import Renderer
+from .scene import build_scene
+
+
+@dataclass
+class Options:
+    max_frames: int | None = None
+    screenshot: Path | None = None
+    night: bool = False
+    camera: tuple[float, ...] | None = None  # x, y, z[, yaw, pitch]
+    correct_specular: bool = False
+    capture_mouse: bool = True
+
+
+def _open(samples: int, vsync: int) -> pygame.Surface:
+    gl = pygame.display.gl_set_attribute
+    gl(pygame.GL_CONTEXT_MAJOR_VERSION, config.GL_VERSION[0])
+    gl(pygame.GL_CONTEXT_MINOR_VERSION, config.GL_VERSION[1])
+    gl(pygame.GL_CONTEXT_PROFILE_MASK, pygame.GL_CONTEXT_PROFILE_CORE)
+    gl(pygame.GL_CONTEXT_FORWARD_COMPATIBLE_FLAG, 1)
+    gl(pygame.GL_MULTISAMPLEBUFFERS, 1 if samples else 0)
+    gl(pygame.GL_MULTISAMPLESAMPLES, samples)
+    gl(pygame.GL_DEPTH_SIZE, 24)
+    return pygame.display.set_mode(
+        config.WINDOW_SIZE, pygame.OPENGL | pygame.DOUBLEBUF | pygame.RESIZABLE, vsync=vsync
+    )
 
 
 def _create_window() -> pygame.Surface:
@@ -29,74 +51,59 @@ def _create_window() -> pygame.Surface:
     raise RuntimeError(f"could not create an OpenGL 3.3 window: {last}")
 
 
-def _open(samples: int, vsync: int) -> pygame.Surface:
-    pygame.display.gl_set_attribute(pygame.GL_CONTEXT_MAJOR_VERSION, config.GL_VERSION[0])
-    pygame.display.gl_set_attribute(pygame.GL_CONTEXT_MINOR_VERSION, config.GL_VERSION[1])
-    pygame.display.gl_set_attribute(pygame.GL_CONTEXT_PROFILE_MASK, pygame.GL_CONTEXT_PROFILE_CORE)
-    pygame.display.gl_set_attribute(pygame.GL_CONTEXT_FORWARD_COMPATIBLE_FLAG, 1)
-    pygame.display.gl_set_attribute(pygame.GL_MULTISAMPLEBUFFERS, 1 if samples else 0)
-    pygame.display.gl_set_attribute(pygame.GL_MULTISAMPLESAMPLES, samples)
-    pygame.display.gl_set_attribute(pygame.GL_DEPTH_SIZE, 24)
-    return pygame.display.set_mode(
-        config.WINDOW_SIZE, pygame.OPENGL | pygame.DOUBLEBUF | pygame.RESIZABLE, vsync=vsync
-    )
+def _save_screenshot(ctx: moderngl.Context, path: Path) -> None:
+    width, height = pygame.display.get_window_size()
+    data = ctx.screen.read(viewport=(0, 0, width, height), components=3)
+    Image.frombytes("RGB", (width, height), data).transpose(Image.Transpose.FLIP_TOP_BOTTOM).save(path)
 
 
-def run(max_frames: int | None = None) -> None:
-    """Open the window and render the placeholder test scene until closed."""
+def run(options: Options | None = None) -> None:
+    options = options or Options()
     pygame.display.init()
     pygame.display.set_caption("Cham City 3D")
     _create_window()
     ctx = moderngl.create_context(require=330)
-    ctx.enable(moderngl.DEPTH_TEST | moderngl.CULL_FACE)
+    # Controller::initializeOpenGLSettings: depth test and alpha blending, no face culling.
+    ctx.enable(moderngl.DEPTH_TEST | moderngl.BLEND)
+    ctx.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
 
-    shader = Shader(ctx, "mainShader.vs", "mainShader.fs")
-    lighting = Lighting()
-    lighting.apply(shader)
-    white = solid_texture(ctx, (200, 200, 200, 255))
+    started = time.perf_counter()
+    scene = build_scene()
+    renderer = Renderer(ctx, scene, correct_specular=options.correct_specular)
+    print(f"loaded in {time.perf_counter() - started:.1f} s")
 
-    meshes = [
-        (Mesh(ctx, shader.program, cubesphere(1.0, 1, False)), glm.vec3(-2.5, 0, -6)),
-        (Mesh(ctx, shader.program, cylinder(0.7, 0.7, 1.5, 36, 1, True, 2)), glm.vec3(0, 0, -6)),
-        (Mesh(ctx, shader.program, torus(0.8, 0.3, 36, 18, True, 2)), glm.vec3(2.5, 0, -6)),
-    ]
+    controller = Controller()
+    if options.camera:
+        cam = controller.camera
+        cam.position.x, cam.position.y, cam.position.z = options.camera[:3]
+        if len(options.camera) >= 5:
+            cam.yaw, cam.pitch = options.camera[3:5]
+            cam._update_vectors()
+    controller.is_night = options.night
+    if options.capture_mouse:
+        pygame.event.set_grab(True)
+        pygame.mouse.set_visible(False)
+        pygame.mouse.get_rel()
 
-    camera = Camera()
-    camera.movement_speed = 5.0  # the test scene is tiny compared with the city
-    controls = Input(camera)
     clock = pygame.time.Clock()
     frame = 0
-    running = True
-    start = time.perf_counter()
-    while running:
+    while not controller.should_close:
         dt = clock.tick(config.TARGET_FPS) / 1000.0
         for event in pygame.event.get():
-            running = controls.handle_event(event) and running
-        controls.update(dt)
+            controller.handle_event(event)
+        if options.capture_mouse:
+            controller.mouse_look(*pygame.mouse.get_rel())
+        controller.process_input(dt)
 
         width, height = pygame.display.get_window_size()
         ctx.viewport = (0, 0, width, height)
-        ctx.clear(0.53, 0.7, 0.9)
-        projection = glm.perspective(
-            glm.radians(camera.zoom), width / max(height, 1), config.NEAR_PLANE, config.FAR_PLANE
-        )
-        shader.set("view", camera.view_matrix())
-        shader.set("projection", projection)
-        shader.set("viewPos", camera.position)
-        shader.set("textureCnt", 1.0)
-        shader.set("alpha", 1.0)
-        shader.set("shininess", 32.0)
-        shader.set("texture_diffuse1", 0)
-        shader.set("texture_specular1", 1)
-        white.use(0)
-        white.use(1)
-        t = time.perf_counter() - start
-        for i, (mesh, pos) in enumerate(meshes):
-            mesh.set_instances([glm.rotate(glm.translate(pos), t * (0.5 + 0.3 * i), glm.vec3(0.3, 1, 0.1))])
-            mesh.draw()
+        renderer.aspect = width / max(height, 1)
+        renderer.render(controller)
 
-        pygame.display.flip()
         frame += 1
-        if max_frames is not None and frame >= max_frames:
+        if options.screenshot and options.max_frames is not None and frame == options.max_frames:
+            _save_screenshot(ctx, options.screenshot)
+        pygame.display.flip()
+        if options.max_frames is not None and frame >= options.max_frames:
             break
     pygame.quit()

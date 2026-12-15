@@ -11,7 +11,7 @@ from pyglm import glm
 
 from cham_city.geometry import cubesphere, torus
 from cham_city.gfx.glb import BakedMesh, read_glb, write_glb
-from cham_city.gfx.lighting import Lighting
+from cham_city.gfx.light import Light
 from cham_city.gfx.model import Model
 from cham_city.gfx.shader import Shader
 from cham_city.gfx.texture import solid_texture
@@ -58,7 +58,7 @@ def test_model_draws_all_meshes(ctx, tmp_path: Path) -> None:
     shader.set("texture_specular1", 1)
     shader.set("viewPos", glm.vec3(0, 0, 5))
     shader.set("shininess", 32.0)
-    Lighting().apply(shader)
+    Light(shader, True, 0)
     solid_texture(ctx, (255, 255, 255, 255)).use(0)
     solid_texture(ctx, (255, 255, 255, 255)).use(1)
     model = Model(ctx, shader.program, path)

@@ -14,7 +14,7 @@ from .mesh import Mesh
 class Model:
     """All meshes of one baked GLB sharing one instance list (like ``Model`` in the C++)."""
 
-    def __init__(self, ctx: moderngl.Context, program: moderngl.Program, path: str | Path):
+    def __init__(self, ctx: moderngl.Context, program: moderngl.Program | None, path: str | Path):
         path = Path(path)
         if not path.is_absolute():
             path = ASSET_DIR / "models" / path
@@ -24,6 +24,6 @@ class Model:
         for mesh in self.meshes:
             mesh.set_instances(matrices)
 
-    def draw(self) -> None:
-        for mesh in self.meshes:
-            mesh.draw()
+    def draw(self, start: int = 0, end: int | None = None, program: moderngl.Program | None = None) -> None:
+        for mesh in self.meshes[start:end]:
+            mesh.draw(program=program)

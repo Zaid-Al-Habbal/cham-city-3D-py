@@ -32,6 +32,17 @@ SQUARE = Geometry(
 )
 
 
+EMPTY = Geometry(np.zeros((0, STRIDE_FLOATS), dtype=np.float32), np.zeros(0, dtype=np.uint32))
+
+
+class GeneratorMap(dict[str, Geometry]):
+    """``cubes[name]`` and friends. Like ``unordered_map::operator[]``, an unknown name gives an
+    empty generator (the C++ default-constructs one) instead of an error; it is not stored."""
+
+    def __missing__(self, key: str) -> Geometry:
+        return EMPTY
+
+
 @dataclass(frozen=True)
 class DrawBuffer:
     """Geometry plus instance matrices as uploaded by one ``*Buffers(name)`` call."""
@@ -51,10 +62,10 @@ class ModelBuffer:
 
 @dataclass
 class SceneBuilder:
-    cubes: dict[str, Geometry] = field(default_factory=dict)
-    cylinders: dict[str, Geometry] = field(default_factory=dict)
-    cones: dict[str, Geometry] = field(default_factory=dict)
-    toruses: dict[str, Geometry] = field(default_factory=dict)
+    cubes: dict[str, Geometry] = field(default_factory=GeneratorMap)
+    cylinders: dict[str, Geometry] = field(default_factory=GeneratorMap)
+    cones: dict[str, Geometry] = field(default_factory=GeneratorMap)
+    toruses: dict[str, Geometry] = field(default_factory=GeneratorMap)
     models: defaultdict[str, list[glm.mat4]] = field(default_factory=lambda: defaultdict(list))
     model_files: dict[str, str] = field(default_factory=dict)
     buffers: dict[str, DrawBuffer] = field(default_factory=dict)
