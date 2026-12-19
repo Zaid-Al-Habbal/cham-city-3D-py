@@ -10,7 +10,7 @@ from pyglm import glm
 from . import config
 
 CAR_SPEED = 1200.0 * 4.0
-CAR_ROTATION_SPEED = 1700.0  # degrees per second (the model angle only turns at 30)
+CAR_TURN_RATE = 30.0  # degrees per second, for both the heading and the model angle
 GROUND_LEVEL = -371.344
 
 
@@ -56,18 +56,17 @@ class Camera:
                 self.car_position += self.car_direction * velocity
             if direction is Move.BACKWARD:
                 self.car_position -= self.car_direction * velocity
-            # The C++ converts to radians twice (once here, once inside rotateAroundY), so the car
-            # direction turns far slower than the model angle. Kept as is; see CHANGES.md.
+            # One turn rate for the heading and the model. The C++ turned them at 1700 * pi/180 =
+            # 29.67 and 30 degrees per second (it converted to radians twice); see CHANGES.md.
             if direction is Move.LEFT:
-                self.angle += glm.radians(30.0 * dt)
-                self.car_direction = self._rotate_around_y(
-                    self.car_direction, glm.radians(CAR_ROTATION_SPEED * dt)
-                )
-            if direction is Move.RIGHT:
-                self.angle += glm.radians(-30.0 * dt)
-                self.car_direction = self._rotate_around_y(
-                    self.car_direction, glm.radians(-CAR_ROTATION_SPEED * dt)
-                )
+                turn = CAR_TURN_RATE * dt
+            elif direction is Move.RIGHT:
+                turn = -CAR_TURN_RATE * dt
+            else:
+                turn = 0.0
+            if turn:
+                self.angle += glm.radians(turn)
+                self.car_direction = self._rotate_around_y(self.car_direction, turn)
             self.position = self.car_position - glm.normalize(self.car_direction) * glm.length(
                 self.camera_offset
             )

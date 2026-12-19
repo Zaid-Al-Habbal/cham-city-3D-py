@@ -23,3 +23,14 @@ Each entry records a deliberate difference and why.
   the specular maps on unit 1 instead.
 - The window opens with 4x MSAA and vsync, and falls back to fewer features when the driver has none.
 - Right mouse button toggles fly mode and left mouse button toggles night, as in the original.
+- Animations are time-based. The original advances every animation by a fixed step per rendered frame
+  (it assumes 60 fps); here each step is scaled by the real frame time (`MovingParts.begin_frame`), so the
+  mall door (1.5 s), escalator belts (0.92 s per step wrap), escalator rides (6.7 s), elevator doors (1.5 s)
+  and elevator trips (7.1 s per floor) take the same time at any frame rate. `tests/test_moving.py` compares
+  every pose with a frame-by-frame transcription of the C++ at 60 fps, and at 30, 75, 120 and 144 fps.
+  A frame longer than 0.1 s (loading, dragging the window) is clamped so nothing teleports.
+- Car steering: the original turned the heading at `radians(1700 * dt)` degrees per second (29.67) and the
+  model at 30 degrees per second, because it converted to radians twice. Both now use one rate, 30 degrees
+  per second (`CAR_TURN_RATE`). Speed (4800 units/s) is unchanged.
+- Elevator trip counters (`cnt0to1` ... `cntEleDoor`) moved from the controller into `MovingParts`; the
+  controller only reports which floor button is held while inside the cabin.

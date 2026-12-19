@@ -13,6 +13,7 @@ def main() -> None:
         "--screenshot", type=Path, default=None, help="save the last frame to this PNG (needs --frames)"
     )
     parser.add_argument("--night", action="store_true", help="start at night")
+    parser.add_argument("--drive", action="store_true", help="start in driving mode (Enter toggles it)")
     parser.add_argument("--camera", type=float, nargs="+", metavar="V", help="start at X Y Z [YAW PITCH]")
     parser.add_argument(
         "--correct-specular", action="store_true", help="bind the specular maps (the original does not)"
@@ -29,6 +30,7 @@ def main() -> None:
             max_frames=args.frames,
             screenshot=args.screenshot,
             night=args.night,
+            drive=args.drive,
             camera=tuple(args.camera) if args.camera else None,
             correct_specular=args.correct_specular,
             capture_mouse=not args.no_mouse_capture and args.screenshot is None,

@@ -14,13 +14,10 @@ class Controller:
         self.camera = Camera()
         self.is_night = False
         self.cam_fly = False
-        # elevator / escalator state, used by the moving parts
+        # elevator buttons held this frame while inside the cabin (the trip state is in MovingParts)
         self.ground_floor = self.first_floor = self.second_floor = False
-        self.cnt_0to1 = self.cnt_0to2 = self.cnt_2to1 = self.cnt_1to2 = self.cnt_1to0 = self.cnt_2to0 = 0
-        self.cnt_ele_door = 0
         self.moved = False
         self.cnt_moved = 0
-        self.there_is_movement = 0
         self.should_close = False
         self._prev_x = 0.0
         self._mouse_ready = False
@@ -63,9 +60,6 @@ class Controller:
                 self.cnt_moved = 0
         self._elevator_buttons(keys)
         self._restaurant_stairs()
-        self.there_is_movement = (
-            self.cnt_0to1 + self.cnt_0to2 + self.cnt_1to0 + self.cnt_1to2 + self.cnt_2to0 + self.cnt_2to1
-        )
         cam.fly = self.cam_fly
 
     def mouse_look(self, dx: float, dy: float) -> None:

@@ -21,6 +21,7 @@ class Options:
     max_frames: int | None = None
     screenshot: Path | None = None
     night: bool = False
+    drive: bool = False
     camera: tuple[float, ...] | None = None  # x, y, z[, yaw, pitch]
     correct_specular: bool = False
     capture_mouse: bool = True
@@ -80,6 +81,7 @@ def run(options: Options | None = None) -> None:
             cam.yaw, cam.pitch = options.camera[3:5]
             cam._update_vectors()
     controller.is_night = options.night
+    controller.camera.in_driving_mode = options.drive
     if options.capture_mouse:
         pygame.event.set_grab(True)
         pygame.mouse.set_visible(False)
@@ -98,7 +100,7 @@ def run(options: Options | None = None) -> None:
         width, height = pygame.display.get_window_size()
         ctx.viewport = (0, 0, width, height)
         renderer.aspect = width / max(height, 1)
-        renderer.render(controller)
+        renderer.render(controller, dt)
 
         frame += 1
         if options.screenshot and options.max_frames is not None and frame == options.max_frames:

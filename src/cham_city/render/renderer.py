@@ -15,7 +15,6 @@ from ..gfx.shader import Shader
 from ..gfx.skybox import Skybox
 from ..gfx.texture import load_cubemap
 from ..scene import SceneBuilder
-from ..scene.names import MALL_DOOR  # noqa: F401  (used by the moving parts)
 from . import world
 from .colors import Color
 from .moving import MovingParts
@@ -49,9 +48,6 @@ class Renderer:
         self.aspect = config.WINDOW_SIZE[0] / config.WINDOW_SIZE[1]
         self._active_program: moderngl.Program = self.ref.program
         self._missing: set[str] = set()
-        self.cnt_mall_door = 90
-        self.cnt_esc = 55
-        self.cnt_going_down_using_esc = self.cnt_going_up_using_esc = 0
 
     # --- state helpers used by the generated draw sequence -------------------------------
     def enable(self, shader: Shader, diffuse: str, specular: str, texture_cnt: float) -> None:
@@ -97,7 +93,7 @@ class Renderer:
         shader.set("environmentMap", ENV_UNIT)
 
     # --- frame -------------------------------------------------------------------------------
-    def render(self, c: Controller) -> None:
+    def render(self, c: Controller, dt: float = 1.0 / 60.0) -> None:
         self.camera = c.camera
         cam = c.camera
         self.time = time.perf_counter()
@@ -106,7 +102,7 @@ class Renderer:
 
         projection = glm.perspective(glm.radians(cam.zoom), self.aspect, config.NEAR_PLANE, config.FAR_PLANE)
         view = cam.view_matrix()
-        self.moving_frame_start(c)
+        self.moving_frame_start(c, dt)
 
         # ---- REF pass: the city outside the mall ----
         ref = self.ref
@@ -139,8 +135,11 @@ class Renderer:
         self._active_program = ref.program
         world.draw_alpha(self, c)
 
-    def moving_frame_start(self, c: Controller) -> None:
-        """Hook for per-frame work done before drawing (car movement in driving mode)."""
+    def moving_frame_start(self, c: Controller, dt: float) -> None:
+        """Per-frame work done before drawing: the animation clock, and the car in driving mode."""
+        self.moving.begin_frame(dt)
+        if c.camera.in_driving_mode:
+            self.moving.move_car(c.camera)
 
     def _outside_lights(self, c: Controller) -> None:
         light = self.ref_light
