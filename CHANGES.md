@@ -34,3 +34,18 @@ Each entry records a deliberate difference and why.
   per second (`CAR_TURN_RATE`). Speed (4800 units/s) is unchanged.
 - Elevator trip counters (`cnt0to1` ... `cntEleDoor`) moved from the controller into `MovingParts`; the
   controller only reports which floor button is held while inside the cabin.
+- Audio uses pygame.mixer instead of irrKlang. The 19 looping sources (positions and minimum distances
+  parsed from `ResourceManager.cpp` by `tools/port_audio.py`) use an inverse-distance falloff with
+  constant-power stereo panning computed every frame from the camera. irrKlang's exact curves are not
+  documented, so the loudness at a given distance is close to the original but not identical.
+- Panning is physically correct for the right-handed world. irrKlang assumes a left-handed one, so the
+  C++ most likely heard sources on the wrong side; that is not reproduced.
+- Footsteps are not played while driving (the original played them because W/A/S/D also count as walking)
+  and keep the original rhythm: first step after 30 frames of walking, then every 31 frames, in real time.
+- The door sounds use the 3000 unit minimum distance that irrKlang's default had at that point of the
+  original start-up code.
+- All sounds are decoded in a background thread so the window opens immediately; each source starts when
+  its file is ready. Decoded audio takes roughly 350 MB of RAM. `--no-audio` runs silently, and the game
+  also runs silently when there is no audio device or no `assets/audio` folder.
+- The original music and sounds are kept as they are (about 69 MB under `assets/audio`, only the 14 files
+  the C++ references).

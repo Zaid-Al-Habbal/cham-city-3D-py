@@ -35,18 +35,14 @@ def main() -> int:
     parser.add_argument("--cpp-root", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("assets"))
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument(
-        "--include-audio",
-        action="store_true",
-        help="also copy audio/ (excluded by default: licensing is undecided)",
-    )
+    parser.add_argument("--no-audio", action="store_true", help="skip audio/ (about 80 MB)")
     args = parser.parse_args()
 
     copied = missing = total_bytes = 0
     for rel in sorted(referenced(args.cpp_root)):
         if Path(rel).suffix.lower() in MODEL_SUFFIXES:
             continue
-        if rel.startswith("audio/") and not args.include_audio:
+        if rel.startswith("audio/") and args.no_audio:
             continue
         src = args.cpp_root / "resources" / rel
         if not src.is_file():

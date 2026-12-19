@@ -11,6 +11,7 @@ import pygame
 from PIL import Image
 
 from . import config
+from .audio.engine import AudioEngine
 from .controller import Controller
 from .render.renderer import Renderer
 from .scene import build_scene
@@ -22,6 +23,7 @@ class Options:
     screenshot: Path | None = None
     night: bool = False
     drive: bool = False
+    audio: bool = True
     camera: tuple[float, ...] | None = None  # x, y, z[, yaw, pitch]
     correct_specular: bool = False
     capture_mouse: bool = True
@@ -68,6 +70,7 @@ def run(options: Options | None = None) -> None:
     ctx.enable(moderngl.DEPTH_TEST | moderngl.BLEND)
     ctx.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
 
+    audio = AudioEngine() if options.audio else None  # starts decoding sounds in the background
     started = time.perf_counter()
     scene = build_scene()
     renderer = Renderer(ctx, scene, correct_specular=options.correct_specular)
@@ -101,6 +104,16 @@ def run(options: Options | None = None) -> None:
         ctx.viewport = (0, 0, width, height)
         renderer.aspect = width / max(height, 1)
         renderer.render(controller, dt)
+        if audio is not None:
+            cam = controller.camera
+            audio.update(
+                tuple(cam.position),
+                tuple(cam.front),
+                tuple(cam.world_up),
+                footstep=controller.footstep and not cam.fly and not cam.in_driving_mode,
+                driving=cam.in_driving_mode,
+                cues=renderer.moving.events,
+            )
 
         frame += 1
         if options.screenshot and options.max_frames is not None and frame == options.max_frames:
@@ -108,4 +121,6 @@ def run(options: Options | None = None) -> None:
         pygame.display.flip()
         if options.max_frames is not None and frame >= options.max_frames:
             break
+    if audio is not None:
+        audio.shutdown()
     pygame.quit()

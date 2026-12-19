@@ -22,7 +22,7 @@ Work in progress: see `CHANGES.md` for deliberate deviations from the C++ origin
 | Esc | quit |
 
 The mall door slides open when you stand in front of it, the escalators carry you, and the lift
-doors close and open by themselves. Debug flags: `--night`, `--drive`, `--camera X Y Z [YAW PITCH]`,
+doors close and open by themselves. Debug flags: `--no-audio`, `--night`, `--drive`, `--camera X Y Z [YAW PITCH]`,
 `--frames N --screenshot out.png`.
 
 ## Assets

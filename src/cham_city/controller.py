@@ -17,7 +17,9 @@ class Controller:
         # elevator buttons held this frame while inside the cabin (the trip state is in MovingParts)
         self.ground_floor = self.first_floor = self.second_floor = False
         self.moved = False
-        self.cnt_moved = 0
+        self.step_clock = 0.0  # frames (at 60 fps) of walking since the last footstep
+        self.footstep = False  # true for the one frame a footstep sound is due
+        self._step_played = False
         self.should_close = False
         self._prev_x = 0.0
         self._mouse_ready = False
@@ -54,10 +56,15 @@ class Controller:
             if keys[key]:
                 self.moved = True
                 cam.process_keyboard(move, dt)
+        self.footstep = False
         if self.moved:
-            self.cnt_moved += 1
-            if self.cnt_moved == 31:
-                self.cnt_moved = 0
+            # The C++ counted frames: a step sound at the 30th and then every 31st frame of walking.
+            self.step_clock += dt * 60.0
+            if self.step_clock >= 30.0 and not self._step_played:
+                self.footstep = self._step_played = True
+            if self.step_clock >= 31.0:
+                self.step_clock -= 31.0
+                self._step_played = False
         self._elevator_buttons(keys)
         self._restaurant_stairs()
         cam.fly = self.cam_fly
