@@ -62,6 +62,11 @@ def _save_screenshot(ctx: moderngl.Context, path: Path) -> None:
 
 def run(options: Options | None = None) -> None:
     options = options or Options()
+    if not (config.ASSET_DIR / "textures").is_dir():
+        raise SystemExit(
+            f"assets not found in {config.ASSET_DIR}. Run from a clone of the repository, "
+            "or set CHAM_CITY_ASSETS to the assets folder (see README.md)."
+        )
     pygame.display.init()
     pygame.display.set_caption("Cham City 3D")
     _create_window()

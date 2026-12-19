@@ -49,3 +49,6 @@ Each entry records a deliberate difference and why.
   also runs silently when there is no audio device or no `assets/audio` folder.
 - The original music and sounds are kept as they are (about 69 MB under `assets/audio`, only the 14 files
   the C++ references).
+- Assets are plain files in the repository (no Git LFS), about 270 MB. Shaders now live inside the package
+  (`src/cham_city/shaders`) so the wheel is self-contained; the assets are not in the wheel or sdist and
+  are found next to a clone, or through `CHAM_CITY_ASSETS`.
